@@ -29,11 +29,14 @@ jobs:
             echo "::error::HF_TOKEN secret not set. Add a fine-grained HF write token as a repository secret named HF_TOKEN."
             exit 1
           fi
-          # Mask the token before it is used so any echoed value is redacted in logs.
+          # Mask the raw token before it is used so any echoed value is redacted.
           echo "::add-mask::$HF_TOKEN"
-          # Authenticate through git's extraHeader instead of embedding the token
-          # in the remote URL, which can be echoed by git or debug logging.
-          git config --global http.https://huggingface.co/.extraHeader "AUTHORIZATION: Bearer ${HF_TOKEN}"
+          # HF git-over-HTTPS expects the token as a Basic-auth password
+          # (Bearer is for the inference API). Build the header without ever
+          # putting the credential in the remote URL.
+          HF_BASIC_AUTH=$(printf 'user:%s' "$HF_TOKEN" | base64 | tr -d '\n')
+          echo "::add-mask::$HF_BASIC_AUTH"
+          git config --global http.https://huggingface.co/.extraHeader "AUTHORIZATION: Basic ${HF_BASIC_AUTH}"
           git push \
             "https://huggingface.co/spaces/jingjiang233/re0-futures-options-and-derivatives" \
             main
