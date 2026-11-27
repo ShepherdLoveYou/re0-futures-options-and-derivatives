@@ -29,6 +29,11 @@ jobs:
             echo "::error::HF_TOKEN secret not set. Add a fine-grained HF write token as a repository secret named HF_TOKEN."
             exit 1
           fi
+          # Mask the token before it is used so any echoed value is redacted in logs.
+          echo "::add-mask::$HF_TOKEN"
+          # Authenticate through git's extraHeader instead of embedding the token
+          # in the remote URL, which can be echoed by git or debug logging.
+          git config --global http.https://huggingface.co/.extraHeader "AUTHORIZATION: Bearer ${HF_TOKEN}"
           git push \
-            "https://user:${HF_TOKEN}@huggingface.co/spaces/jingjiang233/re0-futures-options-and-derivatives" \
+            "https://huggingface.co/spaces/jingjiang233/re0-futures-options-and-derivatives" \
             main
